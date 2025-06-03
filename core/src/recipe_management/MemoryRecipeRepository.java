@@ -25,11 +25,6 @@ public class MemoryRecipeRepository implements RecipeRepository {
     }
 
     @Override
-    public void deleteRecipe(int id) {
-        recipes.remove(id);
-    }
-
-    @Override
     public void addDefaultRecipe(int recipeId) {
         Item item = recipes.get(recipeId).outputItem();
         defaultRecipes.put(item, recipeId);
@@ -46,9 +41,4 @@ public class MemoryRecipeRepository implements RecipeRepository {
         addDefaultRecipe(recipeId);
     }
 
-    @Override
-    public void removeDefaultRecipe(int recipeId) {
-        Item item = recipes.get(recipeId).outputItem();
-        defaultRecipes.remove(item);
-    }
 }

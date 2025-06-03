@@ -2,8 +2,7 @@ import dependency_calculation.CalculationResult;
 import dependency_calculation.DependencyNode;
 import dependency_calculation.DependencyService;
 import item_management.Item;
-import item_management.ItemRepository;
-import item_management.MemoryItemRepository;
+import item_management.ItemService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import recipe_management.MemoryRecipeRepository;
@@ -27,12 +26,11 @@ class DependencyServiceTest {
 
     @Test
     void baseItem() {
-        Item stick = new Item(itemIdCounter++, "stick");
-        ItemRepository itemRepository = new MemoryItemRepository();
-        itemRepository.addItem(stick);
-        itemRepository.addBaseItem(stick.itemId());
+        ItemService itemService = ItemService.createWithMemoryRepository();
+        Item stick = itemService.createItem("stick");
+        itemService.addBaseItem(stick);
         RecipeRepository recipeRepository = new MemoryRecipeRepository();
-        DependencyService service = new DependencyService(itemRepository, recipeRepository);
+        DependencyService service = new DependencyService(itemService, recipeRepository);
         DependencyNode dependencies = service.calculateDependencies(stick, 1).dependencyTree();
         assertNotNull(dependencies, "Dependencies should not be null");
         assertEquals(dependencies.item(), stick, "Item should be equal to stick");
@@ -43,96 +41,55 @@ class DependencyServiceTest {
 
     @Test
     void invalidArguments() {
-        ItemRepository itemRepository = new MemoryItemRepository();
+        ItemService itemService = ItemService.createWithMemoryRepository();
         RecipeRepository recipeRepository = new MemoryRecipeRepository();
-        DependencyService service = new DependencyService(itemRepository, recipeRepository);
+        DependencyService service = new DependencyService(itemService, recipeRepository);
+        Item stick = itemService.createItem("stick");
+
         assertThrows(IllegalArgumentException.class, () -> service.calculateDependencies(null, 1),
                 "Item should not be null");
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculateDependencies(new Item(0, "Stick"), 0),
+        assertThrows(IllegalArgumentException.class, () -> service.calculateDependencies(stick, 0),
                 "Desired amount should not be zero");
 
-        assertThrows(IllegalArgumentException.class, () -> service.calculateDependencies(new Item(0, "Stick"), -1),
+        assertThrows(IllegalArgumentException.class, () -> service.calculateDependencies(stick, -1),
                 "Desired amount should not be negative");
     }
 
     @Test
     void oneBranchDeepRecipe() {
-        Item oakPlank = new Item(itemIdCounter++, "oak_plank");
-        Item oakLog = new Item(itemIdCounter++, "oak_log");
-
-        ItemRepository itemRepository = new MemoryItemRepository();
-        itemRepository.addItem(oakPlank);
-        itemRepository.addItem(oakLog);
-        itemRepository.addBaseItem(oakLog.itemId());
-
-        Map<Item, Integer> components = new HashMap<>();
-        components.put(oakLog, 1);
-        Recipe oakPlankRecipe = new Recipe(recipeIdCounter++, oakPlank, 4, components);
-
+        ItemService itemService = ItemService.createWithMemoryRepository();
         RecipeRepository recipeRepository = new MemoryRecipeRepository();
-        recipeRepository.addRecipe(oakPlankRecipe);
-        recipeRepository.addDefaultRecipe(oakPlankRecipe.recipeId());
+        addItems(itemService, recipeRepository);
+
+        Item item_oak_plank = itemService.getItemByName("oak_plank").orElseThrow();
+        Item item_oak_log = itemService.getItemByName("oak_log").orElseThrow();
 
         DependencyNode tree;
-        tree = new DependencyService(itemRepository, recipeRepository).calculateDependencies(oakPlank, 1)
+        tree = new DependencyService(itemService, recipeRepository).calculateDependencies(item_oak_plank, 1)
                 .dependencyTree();
 
-        assertEquals(oakPlank, tree.item());
-        assertTrue(tree.dependencies().containsKey(oakLog));
+        assertEquals(item_oak_plank, tree.item());
+        assertTrue(tree.dependencies().containsKey(item_oak_log));
     }
 
-    @Test
-    void flatMapRequirements() {
-        // Testing a piston
-
-        ItemRepository itemRepository = new MemoryItemRepository();
-        RecipeRepository recipeRepository = new MemoryRecipeRepository();
-        addItems(itemRepository, recipeRepository);
-
-        // Calculate Dependency Tree
-        DependencyService service = new DependencyService(itemRepository, recipeRepository);
-        Item item_piston = itemRepository.getItemByName("piston").orElseThrow();
-        CalculationResult result = service.calculateDependencies(item_piston, 3);
-
-        // Calculate Flatmap
-        Map<Item, Integer> baseItemsFlatMap = result.baseItemsNeeded();
-        assertEquals(4, baseItemsFlatMap.size());
-        Item item_redstone_dust = itemRepository.getItemByName("redstone_dust").orElseThrow();
-        assertEquals(3, baseItemsFlatMap.get(item_redstone_dust).intValue());
-        Item item_cobblestone = itemRepository.getItemByName("cobblestone").orElseThrow();
-        assertEquals(12, baseItemsFlatMap.get(item_cobblestone).intValue());
-        Item item_iron_ingot = itemRepository.getItemByName("iron_ingot").orElseThrow();
-        assertEquals(3, baseItemsFlatMap.get(item_iron_ingot).intValue());
-        Item item_oak_log = itemRepository.getItemByName("oak_log").orElseThrow();
-        assertEquals(3, baseItemsFlatMap.get(item_oak_log).intValue());
-    }
-
-    void addItems(ItemRepository itemRepository, RecipeRepository recipeRepository) {
+    void addItems(ItemService itemService, RecipeRepository recipeRepository) {
         // Create Items
-        Item item_oak_plank = new Item(itemIdCounter++, "oak_plank");
-        Item item_oak_log = new Item(itemIdCounter++, "oak_log");
-        Item item_redstone_dust = new Item(itemIdCounter++, "redstone_dust");
-        Item item_cobblestone = new Item(itemIdCounter++, "cobblestone");
-        Item item_iron_ingot = new Item(itemIdCounter++, "iron_ingot");
-        Item item_piston = new Item(itemIdCounter++, "piston");
+        Item item_oak_plank = itemService.createItem("oak_plank");
 
-        // Adding Items to repository
-        itemRepository.addItem(item_oak_plank);
+        Item item_oak_log = itemService.createItem("oak_log");
+        itemService.addBaseItem(item_oak_log);
 
-        itemRepository.addItem(item_oak_log);
-        itemRepository.addBaseItem(item_oak_log.itemId());
+        Item item_redstone_dust = itemService.createItem("redstone_dust");
+        itemService.addBaseItem(item_redstone_dust);
 
-        itemRepository.addItem(item_redstone_dust);
-        itemRepository.addBaseItem(item_redstone_dust.itemId());
+        Item item_cobblestone = itemService.createItem("cobblestone");
+        itemService.addBaseItem(item_cobblestone);
 
-        itemRepository.addItem(item_cobblestone);
-        itemRepository.addBaseItem(item_cobblestone.itemId());
+        Item item_iron_ingot = itemService.createItem("iron_ingot");
+        itemService.addBaseItem(item_iron_ingot);
 
-        itemRepository.addItem(item_iron_ingot);
-        itemRepository.addBaseItem(item_iron_ingot.itemId());
-
-        itemRepository.addItem(item_piston);
+        Item item_piston = itemService.createItem("piston");
 
         // Recipes
         Map<Item, Integer> oak_plank_components = new HashMap<>();
@@ -155,23 +112,48 @@ class DependencyServiceTest {
     }
 
     @Test
-    void updatingCollectedItems() {
+    void flatMapRequirements() {
+        // Testing a piston
 
-        ItemRepository itemRepository = new MemoryItemRepository();
+        ItemService itemService = ItemService.createWithMemoryRepository();
         RecipeRepository recipeRepository = new MemoryRecipeRepository();
-        addItems(itemRepository, recipeRepository);
-        DependencyService dependencyService = new DependencyService(itemRepository, recipeRepository);
+        addItems(itemService, recipeRepository);
 
-        Item item_piston = itemRepository.getItemByName("piston").orElseThrow();
+        // Calculate Dependency Tree
+        DependencyService service = new DependencyService(itemService, recipeRepository);
+        Item item_piston = itemService.getItemByName("piston").orElseThrow();
+        CalculationResult result = service.calculateDependencies(item_piston, 3);
+
+        // Calculate Flatmap
+        Map<Item, Integer> baseItemsFlatMap = result.baseItemsNeeded();
+        assertEquals(4, baseItemsFlatMap.size());
+        Item item_redstone_dust = itemService.getItemByName("redstone_dust").orElseThrow();
+        assertEquals(3, baseItemsFlatMap.get(item_redstone_dust).intValue());
+        Item item_cobblestone = itemService.getItemByName("cobblestone").orElseThrow();
+        assertEquals(12, baseItemsFlatMap.get(item_cobblestone).intValue());
+        Item item_iron_ingot = itemService.getItemByName("iron_ingot").orElseThrow();
+        assertEquals(3, baseItemsFlatMap.get(item_iron_ingot).intValue());
+        Item item_oak_log = itemService.getItemByName("oak_log").orElseThrow();
+        assertEquals(3, baseItemsFlatMap.get(item_oak_log).intValue());
+    }
+
+    @Test
+    void updatingCollectedItems() {
+        ItemService itemService = ItemService.createWithMemoryRepository();
+        RecipeRepository recipeRepository = new MemoryRecipeRepository();
+        addItems(itemService, recipeRepository);
+        DependencyService dependencyService = new DependencyService(itemService, recipeRepository);
+
+        Item item_piston = itemService.getItemByName("piston").orElseThrow();
         CalculationResult result = dependencyService.calculateDependencies(item_piston, 3);
 
-        Item item_oak_plank = itemRepository.getItemByName("oak_plank").orElseThrow();
+        Item item_oak_plank = itemService.getItemByName("oak_plank").orElseThrow();
 
         int totalItemDependencies = totalUniqueItems(result.dependencyTree());
         assertEquals(5, totalItemDependencies);
 
-        DependencyNode updatedTree =
-                dependencyService.updateItemAmountOwned(item_oak_plank, 9, result.dependencyTree());
+        DependencyNode updatedTree = dependencyService.updateItemAmountOwned(item_oak_plank, 9,
+                result.dependencyTree());
         int updatedTotalItemDependencies = totalUniqueItems(updatedTree);
         assertEquals(4, updatedTotalItemDependencies);
     }

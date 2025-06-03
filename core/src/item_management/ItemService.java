@@ -1,17 +1,20 @@
 package item_management;
 
-public class ItemService {
-    private ItemRepository repo;
+import java.util.Optional;
 
-    ItemService(ItemRepository itemRepository) {
-        repo = itemRepository;
+public interface ItemService {
+    static ItemService createWithMemoryRepository() {
+        ItemRepository repository = new MemoryItemRepository();
+        return new ItemServiceImpl(repository);
     }
 
-    public void addItem(Item item) {
+    Item createItem(String itemName);
 
-    }
+    Optional<Item> getItemById(int itemId);
 
-    public void addBaseItem(Item item) {
+    Optional<Item> getItemByName(String name);
 
-    }
+    void addBaseItem(Item item);
+
+    boolean isBaseItem(Item item);
 }

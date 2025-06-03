@@ -1,7 +1,7 @@
 package dependency_calculation;
 
 import item_management.Item;
-import item_management.ItemRepository;
+import item_management.ItemService;
 import recipe_management.Recipe;
 import recipe_management.RecipeRepository;
 
@@ -11,11 +11,11 @@ import java.util.Map;
 import java.util.Queue;
 
 class DependencyCalculator {
-    private final ItemRepository itemRepository;
+    private final ItemService itemService;
     private final RecipeRepository recipeRepository;
 
-    public DependencyCalculator(ItemRepository itemRepository, RecipeRepository recipeRepository) {
-        this.itemRepository = itemRepository;
+    public DependencyCalculator(ItemService itemService, RecipeRepository recipeRepository) {
+        this.itemService = itemService;
         this.recipeRepository = recipeRepository;
     }
 
@@ -47,7 +47,7 @@ class DependencyCalculator {
     }
 
     DependencyNode calculateFullTree(Item item, Integer quantityRequired, HashMap<Item, Integer> ownedItems) {
-        if (itemRepository.isBaseItem(item.itemId())) {
+        if (itemService.isBaseItem(item)) {
             int quantityOwned = ownedItems.getOrDefault(item, 0);
             return new DependencyNode(item, null, new HashMap<>(0), quantityOwned, quantityRequired);
         }
@@ -80,9 +80,7 @@ class DependencyCalculator {
         }
 
         // Calculate the children nodes
-        defaultRecipe.recipeComponents().forEach((component, amount) -> {
-            dependencies.put(component, calculateFullTree(component, amount * multiplier, ownedItems));
-        });
+        defaultRecipe.recipeComponents().forEach((component, amount) -> dependencies.put(component, calculateFullTree(component, amount * multiplier, ownedItems)));
 
         // Create the current node
         int quantityOwned = quantityRequired - remainingQuantityRequired;

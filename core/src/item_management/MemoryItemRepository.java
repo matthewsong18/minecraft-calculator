@@ -2,13 +2,20 @@ package item_management;
 
 import java.util.*;
 
-public class MemoryItemRepository implements ItemRepository {
+class MemoryItemRepository implements ItemRepository {
     private final Map<Integer, Item> items = new HashMap<>();
     private final Set<Integer> baseItems = new HashSet<>();
+    private int itemIdCounter = 0;
 
     @Override
-    public void addItem(Item item) {
-        items.put(item.itemId(), item);
+    public Item save(String itemName) {
+        Item itemToSave = new ItemRecord(newId(), itemName);
+        items.put(itemToSave.itemId(), itemToSave);
+        return itemToSave;
+    }
+
+    private int newId() {
+        return itemIdCounter++;
     }
 
     @Override
@@ -25,28 +32,29 @@ public class MemoryItemRepository implements ItemRepository {
     }
 
     @Override
-    public void updateItem(Item item) {
-        items.put(item.itemId(), item);
+    public void update(Item oldItem, String newItemName) {
+        Item newItem = new ItemRecord(oldItem.itemId(), newItemName);
+        items.put(oldItem.itemId(), newItem);
     }
 
     @Override
-    public void deleteItem(int itemId) {
-        items.remove(itemId);
+    public void delete(Item item) {
+        items.remove(item.itemId());
     }
 
     @Override
-    public void addBaseItem(int itemId) {
-        baseItems.add(itemId);
+    public void addBaseItem(Item item) {
+        baseItems.add(item.itemId());
     }
 
     @Override
-    public boolean isBaseItem(int itemId) {
-        return baseItems.contains(itemId);
+    public void deleteBaseItem(Item item) {
+        baseItems.remove(item.itemId());
     }
 
     @Override
-    public void deleteBaseItem(int itemId) {
-        baseItems.remove(itemId);
+    public boolean isBaseItem(Item item) {
+        return baseItems.contains(item.itemId());
     }
 
 }

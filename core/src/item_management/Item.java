@@ -1,7 +1,6 @@
 package item_management;
 
-public record Item(
-        int itemId,
-        String itemName
-) {
+public interface Item {
+    int itemId();
+    String itemName();
 }

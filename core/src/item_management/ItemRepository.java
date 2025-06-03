@@ -1,24 +1,24 @@
 package item_management;
 
 import java.util.Optional;
-import java.util.Set;
 
-public interface ItemRepository {
+interface ItemRepository {
     // Items
-    void addItem(Item item);
+    Item save(String itemName);
 
     Optional<Item> getItemById(int itemId);
+
     Optional<Item> getItemByName(String name);
 
-    void updateItem(Item item);
+    void update(Item oldItem, String newItemName);
 
-    void deleteItem(int itemId);
+    void delete(Item item);
 
     // Base Items
-    void addBaseItem(int itemId);
+    void addBaseItem(Item item);
 
-    void deleteBaseItem(int itemId);
+    void deleteBaseItem(Item item);
 
-    boolean isBaseItem(int itemId);
+    boolean isBaseItem(Item item);
 
 }
