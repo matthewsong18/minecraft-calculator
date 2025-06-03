@@ -4,14 +4,18 @@ import item_management.Item;
 import item_management.ItemRepository;
 import recipe_management.RecipeRepository;
 
-public class DependencyCalculationService {
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.Queue;
+
+public class DependencyService {
     private final DependencyCalculator dependencyCalculator;
 
-    public DependencyCalculationService(ItemRepository itemRepository, RecipeRepository recipeRepository) {
+    public DependencyService(ItemRepository itemRepository, RecipeRepository recipeRepository) {
         dependencyCalculator = new DependencyCalculator(itemRepository, recipeRepository);
     }
 
-    public DependencyNode execute(Item desiredItem, Integer desiredAmount) {
+    public DependencyNode getDependencyTree(Item desiredItem, Integer desiredAmount) {
         if (desiredItem == null || desiredAmount == null) {
             throw new IllegalArgumentException("Inputs cannot be null");
         }
@@ -23,5 +27,9 @@ public class DependencyCalculationService {
         }
 
         return dependencyCalculator.calculateFullTree(desiredItem, desiredAmount);
+    }
+
+    public HashMap<Item, Integer> getBaseItemsFlatMap(DependencyNode root) {
+        return dependencyCalculator.calculateFlatMap(root);
     }
 }

@@ -1,9 +1,6 @@
 package item_management;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public class MemoryItemRepository implements ItemRepository {
     private final Map<Integer, Item> items = new HashMap<>();
@@ -15,8 +12,16 @@ public class MemoryItemRepository implements ItemRepository {
     }
 
     @Override
-    public Item getItem(int itemId) {
-        return items.get(itemId);
+    public Optional<Item> getItemById(int itemId) {
+        if (items.containsKey(itemId)) {
+            return Optional.of(items.get(itemId));
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<Item> getItemByName(String name) {
+        return items.values().stream().filter(item -> Objects.equals(item.itemName(), name)).findAny();
     }
 
     @Override
