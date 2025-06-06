@@ -3,7 +3,7 @@ package dependency_calculation;
 import item_management.Item;
 import item_management.ItemService;
 import recipe_management.Recipe;
-import recipe_management.RecipeRepository;
+import recipe_management.RecipeService;
 
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -12,11 +12,11 @@ import java.util.Queue;
 
 class DependencyCalculator {
     private final ItemService itemService;
-    private final RecipeRepository recipeRepository;
+    private final RecipeService recipeService;
 
-    public DependencyCalculator(ItemService itemService, RecipeRepository recipeRepository) {
+    public DependencyCalculator(ItemService itemService, RecipeService recipeService) {
         this.itemService = itemService;
-        this.recipeRepository = recipeRepository;
+        this.recipeService = recipeService;
     }
 
     private static int getRemainingQuantityRequired(Item item,
@@ -67,7 +67,9 @@ class DependencyCalculator {
                                              Integer quantityRequired,
                                              int remainingQuantityRequired, HashMap<Item, Integer> ownedItems) {
 
-        Recipe defaultRecipe = recipeRepository.getDefaultRecipe(item);
+        Recipe defaultRecipe = recipeService.getItemDefaultRecipe(item).orElseThrow(
+                () -> new IllegalStateException("Default recipe not found.")
+        );
         Map<Item, DependencyNode> dependencies = new HashMap<>();
 
         int multiplier;
@@ -80,7 +82,9 @@ class DependencyCalculator {
         }
 
         // Calculate the children nodes
-        defaultRecipe.recipeComponents().forEach((component, amount) -> dependencies.put(component, calculateFullTree(component, amount * multiplier, ownedItems)));
+        defaultRecipe.recipeComponents()
+                .forEach((component, amount) -> dependencies.put(component,
+                        calculateFullTree(component, amount * multiplier, ownedItems)));
 
         // Create the current node
         int quantityOwned = quantityRequired - remainingQuantityRequired;

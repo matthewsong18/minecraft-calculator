@@ -2,7 +2,7 @@ package dependency_calculation;
 
 import item_management.Item;
 import item_management.ItemService;
-import recipe_management.RecipeRepository;
+import recipe_management.RecipeService;
 
 import java.util.Map;
 
@@ -10,9 +10,9 @@ public class DependencyService {
     private final ItemService itemService;
     private final DependencyCalculator dependencyCalculator;
 
-    public DependencyService(ItemService itemService, RecipeRepository recipeRepository) {
+    public DependencyService(ItemService itemService, RecipeService recipeService) {
         this.itemService = itemService;
-        dependencyCalculator = new DependencyCalculator(itemService, recipeRepository);
+        dependencyCalculator = new DependencyCalculator(itemService, recipeService);
     }
 
     public CalculationResult calculateDependencies(Item targetItem, int quantity) {

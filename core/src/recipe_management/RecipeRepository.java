@@ -2,12 +2,17 @@ package recipe_management;
 
 import item_management.Item;
 
-public interface RecipeRepository {
-    void addRecipe(Recipe recipe);
-    Recipe getRecipe(int id);
-    void updateRecipe(Recipe recipe);
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
-    void addDefaultRecipe(int recipeId);
-    Recipe getDefaultRecipe(Item item);
-    void updateDefaultRecipe(int recipeId);
+interface RecipeRepository {
+    Recipe save(Item outputItem, int outputQuantity, Map<Item, Integer> recipeComponents);
+
+    Optional<Recipe> getRecipeById(int recipeId);
+
+    void addItemDefaultRecipe(Recipe recipe);
+
+    Optional<Recipe> getItemDefaultRecipe(Item item);
+
 }

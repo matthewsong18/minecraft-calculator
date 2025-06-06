@@ -4,41 +4,44 @@ import item_management.Item;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-public class MemoryRecipeRepository implements RecipeRepository {
+class MemoryRecipeRepository implements RecipeRepository {
     private final Map<Integer, Recipe> recipes = new HashMap<>();
     private final Map<Item, Integer> defaultRecipes = new HashMap<>();
+    private int recipeIdCounter = 0;
 
     @Override
-    public void addRecipe(Recipe recipe) {
-        recipes.put(recipe.recipeId(), recipe);
+    public Recipe save(Item outputItem, int outputQuantity, Map<Item, Integer> recipeComponents) {
+        Recipe newRecipe = new RecipeRecord(newId(), outputItem, outputQuantity, recipeComponents);
+        recipes.put(newRecipe.recipeId(), newRecipe);
+        return newRecipe;
+    }
+
+    private int newId() {
+        return recipeIdCounter++;
     }
 
     @Override
-    public Recipe getRecipe(int id) {
-        return recipes.get(id);
+    public Optional<Recipe> getRecipeById(int recipeId) {
+        return Optional.ofNullable(recipes.get(recipeId));
     }
 
     @Override
-    public void updateRecipe(Recipe recipe) {
-        recipes.put(recipe.recipeId(), recipe);
     }
 
     @Override
-    public void addDefaultRecipe(int recipeId) {
-        Item item = recipes.get(recipeId).outputItem();
-        defaultRecipes.put(item, recipeId);
+    public void addItemDefaultRecipe(Recipe recipe) {
+        Item item = recipes.get(recipe.recipeId()).outputItem();
+        defaultRecipes.put(item, recipe.recipeId());
     }
 
     @Override
-    public Recipe getDefaultRecipe(Item item) {
+    public Optional<Recipe> getItemDefaultRecipe(Item item) {
         int recipeId = defaultRecipes.get(item);
-        return recipes.get(recipeId);
-    }
-
-    @Override
-    public void updateDefaultRecipe(int recipeId) {
-        addDefaultRecipe(recipeId);
+        return getRecipeById(recipeId);
     }
 
 }
