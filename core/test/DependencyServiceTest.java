@@ -90,11 +90,20 @@ class DependencyServiceTest {
 
         Item item_piston = itemService.createItem("piston");
 
+        Item item_cherry_plank = itemService.createItem("cherry_plank");
+        Item item_cherry_log = itemService.createItem("cherry_log");
+        itemService.addBaseItem(item_cherry_log);
+
         // Recipes
         Map<Item, Integer> oak_plank_components = new HashMap<>();
         oak_plank_components.put(item_oak_log, 1);
         Recipe recipe_oak_plank = recipeService.createRecipe(item_oak_plank, 4, oak_plank_components);
         recipeService.addItemDefaultRecipe(recipe_oak_plank);
+
+        Map<Item, Integer> cherry_plank_components = new HashMap<>();
+        cherry_plank_components.put(item_cherry_log, 1);
+        Recipe recipe_cherry_plank = recipeService.createRecipe(item_cherry_plank, 4, cherry_plank_components);
+        recipeService.addItemDefaultRecipe(recipe_cherry_plank);
 
         Map<Item, Integer> piston_components = new HashMap<>();
         piston_components.put(item_cobblestone, 4);
@@ -103,6 +112,11 @@ class DependencyServiceTest {
         piston_components.put(item_iron_ingot, 1);
         Recipe recipe_piston = recipeService.createRecipe(item_piston, 1, piston_components);
         recipeService.addItemDefaultRecipe(recipe_piston);
+
+        Map<Item, Integer> piston_components_alt_cherry = new HashMap<>(Map.copyOf(piston_components));
+        piston_components_alt_cherry.remove(item_oak_plank);
+        piston_components_alt_cherry.put(item_cherry_plank, 3);
+        recipeService.createRecipe(item_piston, 1, piston_components_alt_cherry);
     }
 
     @Test
@@ -171,5 +185,27 @@ class DependencyServiceTest {
         }
 
         return dependencies.size() - 1;
+    }
+
+    @Test
+    void changingDefaultRecipe() {
+        ItemService itemService = ItemService.createWithMemoryRepository();
+        RecipeService recipeService = RecipeService.createWithMemoryRepository();
+        addItems(itemService, recipeService);
+        Item item_piston = itemService.getItemByName("piston").orElseThrow();
+        Item item_cherry_plank = itemService.getItemByName("cherry_plank").orElseThrow();
+        Set<Recipe> pistonRecipes = recipeService.getRecipesForItem(item_piston);
+        Recipe alt_piston_recipe = pistonRecipes.stream()
+                .filter(recipe -> recipe.recipeComponents().containsKey(item_cherry_plank))
+                .findAny().orElseThrow();
+        recipeService.addItemDefaultRecipe(alt_piston_recipe);
+
+        DependencyService dependencyService = new DependencyService(itemService, recipeService);
+
+        CalculationResult result = dependencyService.calculateDependencies(item_piston, 3);
+        Map<Item, Integer> baseItemsFlatMap = result.baseItemsNeeded();
+
+        Item item_cherry_log = itemService.getItemByName("cherry_log").orElseThrow();
+        assertTrue(baseItemsFlatMap.containsKey(item_cherry_log));
     }
 }

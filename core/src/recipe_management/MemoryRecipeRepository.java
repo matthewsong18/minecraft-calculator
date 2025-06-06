@@ -30,6 +30,9 @@ class MemoryRecipeRepository implements RecipeRepository {
     }
 
     @Override
+    public Set<Recipe> getRecipesByItem(Item outputItem) {
+        return recipes.values().parallelStream().filter(recipe -> recipe.outputItem().equals(outputItem))
+                .collect(Collectors.toSet());
     }
 
     @Override

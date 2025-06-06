@@ -11,6 +11,8 @@ interface RecipeRepository {
 
     Optional<Recipe> getRecipeById(int recipeId);
 
+    Set<Recipe> getRecipesByItem(Item outputItem);
+
     void addItemDefaultRecipe(Recipe recipe);
 
     Optional<Recipe> getItemDefaultRecipe(Item item);
